@@ -1,0 +1,59 @@
+> **Disclaimer:** This document is a draft for internal review. Please obtain final legal review before publication. This draft is generated from your organization's data inventory and scan results for operational compliance support and does not constitute legal advice.
+
+# Data-Subject (Data Principal) Request Workflow — {{ company.name }}
+
+- **Draft Date:** {{ metadata.generated_at }}
+- **Organization (Data Fiduciary):** {{ company.name }}
+- **Grievance & DSR Coordinator:** {{ company.grievance_officer_name }} ({{ company.grievance_officer_email }})
+
+---
+
+## 1. Purpose & Statutory Rights Covered (DPDP Sections 11–14)
+
+This Standard Operating Procedure defines how **{{ company.name }}** receives, verifies, fulfills, and logs requests submitted by Data Principals (customers, employees, or nominees) under the DPDP Act, 2023:
+
+1. **Right to Access Information (Section 11):** Provide a summary of personal data processed, processing activities, and identities of Data Processors.
+2. **Right to Correction & Updating (Section 12):** Correct inaccurate or misleading data, complete incomplete records, and update outdated details.
+3. **Right to Erasure (Section 12):** Erase personal data upon consent withdrawal or when the stated purpose is no longer served, subject to statutory retention obligations.
+4. **Right to Grievance Redressal (Section 13):** Address complaints regarding data processing or rights fulfillment within statutory timelines.
+5. **Right to Nominate (Section 14):** Honor requests from an authorized nominee in the event of death or incapacity.
+
+---
+
+## 2. Step-by-Step Fulfillment Workflow
+
+### Step 1: Request Intake
+- **Accepted Channels:** Dedicated privacy email (`{{ company.grievance_officer_email }}`), authenticated account privacy portal, or support ticket tagged `DPDP-DSR`.
+- **Logging:** Assign a unique `request_id` and record the submission timestamp without copying raw sensitive IDs into public logs.
+
+### Step 2: Identity Verification
+- Verify the requester's identity using registered account authentication (OTP / verified email) before disclosing or altering records.
+- Do **not** collect excessive new personal documents solely for verification.
+
+### Step 3: Data Discovery & Impact Check
+Locate the Data Principal's records across **{{ metadata.total_sources }}** mapped data source(s) and **{{ metadata.total_fields_count }}** tracked personal data field(s):
+{% if data_sources %}
+{% for ds in data_sources %}
+- **{{ ds.name }}** ({{ ds.type }})
+{% endfor %}
+{% else %}
+- Core customer databases, CRM/support systems, and file repositories.
+{% endif %}
+
+### Step 4: Processor Propagation
+Notify relevant third-party processors to execute corresponding updates or deletions:
+{% if third_party_processors %}
+{% for tp in third_party_processors %}
+- **{{ tp.name }}** — {{ tp.purpose }} ({{ tp.data_shared }})
+{% endfor %}
+{% else %}
+- All active external processors listed in the company's Data Processing Register.
+{% endif %}
+
+### Step 5: Execution & Statutory Exception Check
+- **Erasure Requests:** Execute `{{ retention_settings.deletion_method }}` unless retention is required under Indian law (e.g., tax, KYC, fraud prevention). If a legal exception applies, inform the requester clearly.
+- **Access Requests:** Provide a structured summary of processed data categories and purposes—never expose unmasked security secrets.
+
+### Step 6: Response & Audit Closure
+- **Target Internal SLA:** Acknowledge within **48 hours**; complete fulfillment within **15–30 days** (or statutory timeline prescribed by Rules).
+- **Audit Record:** Record completion timestamp, request type, and systems updated in the compliance ledger.

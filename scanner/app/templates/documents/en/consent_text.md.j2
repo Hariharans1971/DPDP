@@ -1,0 +1,67 @@
+> **Disclaimer:** This document is a draft for internal review. Please obtain final legal review before publication. This draft is generated from your organization's data inventory and scan results for operational compliance support and does not constitute legal advice.
+
+# Consent Declaration & Notice Text — {{ company.name }}
+
+- **Generated Date:** {{ metadata.generated_at }}
+- **Organization (Data Fiduciary):** {{ company.name }}
+- **Privacy Contact:** {{ company.grievance_officer_email }}
+
+---
+
+## 1. Upfront Notice Before Consent (DPDP Section 5 & Section 6)
+
+Before **{{ company.name }}** collects or processes your personal data, please review what data is needed and why:
+
+- **Data Categories Collected:**
+{% if detected_fields %}
+{% for f in detected_fields %}
+  - **{{ f.type_label }}** (`{{ f.field_name }}`) — Purpose: {{ f.purpose }} (Retention: {{ f.retention_period }})
+{% endfor %}
+{% else %}
+  - Name, contact information, and account details needed to deliver our services.
+{% endif %}
+
+- **Specific Purposes:**
+{% for p in purposes %}
+  - {{ p }}
+{% endfor %}
+
+{% if third_party_processors %}
+- **Third-Party Processors Involved:**
+{% for tp in third_party_processors %}
+  - {{ tp.name }} — {{ tp.purpose }} ({{ tp.data_shared }})
+{% endfor %}
+{% endif %}
+
+---
+
+## 2. Granular Consent Checkboxes (For Website & App Forms)
+
+> *Implementation Note: All checkboxes below must be **unchecked by default**. Do not bundle optional marketing consent with mandatory service onboarding.*
+
+### A. Core Service & Account Processing (Required for Service Delivery)
+- [ ] **I consent** to {{ company.name }} collecting and processing my personal data ({{ detected_fields[:5] | map(attribute='type_label') | join(', ') if detected_fields else 'identification and contact details' }}) strictly for delivering the requested service and fulfilling statutory obligations.
+
+### B. Identity & KYC Verification (If Applicable)
+{% set kyc_fields = detected_fields | selectattr('sensitivity', 'in', ['CRITICAL', 'HIGH']) | list %}
+- [ ] **I explicitly consent** to {{ company.name }} verifying my {% if kyc_fields %}{{ kyc_fields[:4] | map(attribute='type_label') | join(', ') }}{% else %}identity and verification documents{% endif %} for regulatory and fraud-prevention checks.
+
+### C. Service Updates & Optional Communications (Optional)
+- [ ] **I consent** to receive product updates, educational alerts, and service communications via my registered email or phone number. *(Declining this option will not affect core service access.)*
+
+---
+
+## 3. How to Withdraw Consent
+
+You may withdraw your consent at any time without any penalty by:
+1. Using the **Manage Privacy / Withdraw Consent** option in your account settings, or
+2. Emailing **{{ company.grievance_officer_email }}** from your registered email address.
+
+Withdrawing consent will stop future processing for that purpose, except where retention is required by Indian law.
+
+---
+
+## 4. Consent Audit Logging Checklist (Internal Engineering Reference)
+
+- Record `consent_id`, `user_reference_hash` (never raw PII in plain logs), `purpose_code`, `consent_language` (`EN` / `TA`), `notice_version`, and `granted_at` UTC timestamp.
+- Re-capture consent whenever new processing purposes or third-party processors are added.

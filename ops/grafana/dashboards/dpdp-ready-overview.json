@@ -1,0 +1,41 @@
+{
+  "title": "DPDP Ready - Enterprise SaaS Observability",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Scanner Service Up",
+      "targets": [{ "expr": "dpdp_scanner_up" }],
+      "gridPos": { "h": 4, "w": 6, "x": 0, "y": 0 }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Web App Up",
+      "targets": [{ "expr": "dpdp_web_up" }],
+      "gridPos": { "h": 4, "w": 6, "x": 6, "y": 0 }
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Completed vs Failed Scans",
+      "targets": [
+        { "expr": "rate(dpdp_scans_completed_total[5m])", "legendFormat": "Completed/s" },
+        { "expr": "rate(dpdp_scans_failed_total[5m])", "legendFormat": "Failed/s" }
+      ],
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 4 }
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Scanner HTTP Error Rate (5xx)",
+      "targets": [
+        { "expr": "rate(dpdp_scanner_http_5xx_total[5m])", "legendFormat": "5xx/s" }
+      ],
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 4 }
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+> **பொறுப்புத் துறப்பு:** இந்த ஆவணம் உள் மதிப்பாய்விற்கான வரைவு மட்டுமே. இது சட்ட ஆலோசனை அல்ல. வெளியிடுவதற்கு முன் இறுதி சட்ட மதிப்பாய்வைப் பெறவும்.
+> *(This document is a draft for internal review. Please obtain final legal review before publication.)*
+
+# தரவு செயலாக்கப் பதிவேடு (ROPA) — {{ company.name }}
+
+- **உருவாக்கப்பட்ட தேதி:** {{ metadata.generated_at }}
+- **தரவு பொறுப்பாளர்:** {{ company.name }}
+- **தொழில்துறை / இடம்:** {{ company.industry }} | {{ company.state }}{% if company.state %}, {% endif %}{{ company.country }}
+- **தனியுரிமை தொடர்பு:** {{ company.grievance_officer_name }} ({{ company.grievance_officer_email }})
+
+---
+
+## 1. இணைக்கப்பட்ட தரவு மூலங்களின் சுருக்கம்
+
+| தரவு மூலம் | வகை | ஸ்கேன் நிலை | கண்டறியப்பட்ட புலங்கள் |
+| :--- | :--- | :--- | :--- |
+{% if data_sources %}
+{% for ds in data_sources %}
+| {{ ds.name }} | {{ ds.type }} | {{ ds.status }} | {{ ds.field_count }} |
+{% endfor %}
+{% else %}
+| தரவு மூலங்கள் எதுவும் இல்லை | — | PENDING | 0 |
+{% endif %}
+
+## 2. தனிப்பட்ட தரவுப் புலங்களின் பட்டியல்
+
+*குறிப்பு: DPDP தரவுச் சுருக்க விதிமுறைகளின்படி, இந்தப் பதிவேடு தரவுப் புலங்களின் வகைகளையும் அமைப்பு விவரங்களையும் மட்டுமே பதிவு செய்கிறது — மூலத் தனிப்பட்ட தரவுகளை அல்ல.*
+
+{% if detected_fields %}
+| மூலம் | புலப் பெயர் | தரவு வகை | உணர்திறன் | நோக்கம் | சட்ட அடிப்படை | வைத்திருப்பு | பாதுகாப்பு |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+{% for f in detected_fields %}
+| {{ f.source_name }} | `{{ f.field_name }}` | {{ f.type_label_ta }} | {{ f.sensitivity_ta }} | {{ f.purpose }} | {{ f.lawful_basis }} | {{ f.retention_period_ta }} | {{ "குறியாக்கம் செய்யப்பட்டது" if f.is_encrypted else "குறியாக்கம் தேவை" }} |
+{% endfor %}
+{% else %}
+தனிப்பட்ட தரவுப் புலங்கள் இன்னும் கண்டறியப்படவில்லை. **Data Sources** பகுதியில் ஸ்கேன் இயக்கவும்.
+{% endif %}
+
+## 3. பதிவுசெய்யப்பட்ட செயலாக்க நோக்கங்கள்
+
+{% for p in purposes %}
+- {{ p }}
+{% endfor %}
+
+## 4. மூன்றாம் தரப்பு தரவு செயலாக்கிகள் (பிரிவு 8(2))
+
+| சேவை வழங்குநர் | நோக்கம் | பகிரப்படும் தரவு | இடம் | DPA ஒப்பந்தம் |
+| :--- | :--- | :--- | :--- | :--- |
+{% if third_party_processors %}
+{% for tp in third_party_processors %}
+| {{ tp.name }} | {{ tp.purpose }} | {{ tp.data_shared }} | {{ tp.location }} | {{ "ஆம்" if tp.dpa_signed else "இல்லை — நடவடிக்கை தேவை" }} |
+{% endfor %}
+{% else %}
+| எதுவும் பதிவு செய்யப்படவில்லை | — | — | — | — |
+{% endif %}
+
+## 5. தரவு வைத்திருப்பு மற்றும் தணிக்கை சுருக்கம்
+
+- **இயல்புநிலை வைத்திருப்பு காலம்:** {{ retention_settings.default_period }}
+- **நீக்கும் முறை:** {{ retention_settings.deletion_method }}
+- **தணிக்கை சுழற்சி:** {{ retention_settings.review_cycle }}

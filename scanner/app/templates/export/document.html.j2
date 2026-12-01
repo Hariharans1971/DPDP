@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="{{ 'ta' if language == 'TA' else 'en' }}">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ title }}</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 18mm 16mm;
+    }
+    body {
+      font-family: "Noto Sans Tamil", "Nirmala UI", "Segoe UI", Arial, sans-serif;
+      color: #0f172a;
+      background: #ffffff;
+      line-height: 1.6;
+      font-size: 13px;
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+    .header-meta {
+      border-bottom: 2px solid #059669;
+      padding-bottom: 12px;
+      margin-bottom: 18px;
+    }
+    .brand {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #059669;
+    }
+    .meta-row {
+      margin-top: 6px;
+      font-size: 11px;
+      color: #475569;
+    }
+    .disclaimer-box {
+      background-color: #fffbeb;
+      border: 1px solid #f59e0b;
+      border-left: 4px solid #d97706;
+      padding: 10px 14px;
+      border-radius: 6px;
+      margin-bottom: 20px;
+      font-size: 12px;
+      color: #78350f;
+    }
+    h1 { font-size: 22px; color: #0f172a; margin: 16px 0 8px; }
+    h2 { font-size: 16px; color: #065f46; margin: 18px 0 8px; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px; }
+    h3 { font-size: 14px; color: #1e293b; margin: 14px 0 6px; }
+    p { margin: 8px 0; }
+    ul, ol { margin: 8px 0 12px 20px; }
+    li { margin: 4px 0; }
+    blockquote {
+      background: #f8fafc;
+      border-left: 3px solid #94a3b8;
+      padding: 8px 12px;
+      margin: 10px 0;
+      color: #334155;
+      font-size: 12px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 12px 0 16px;
+      font-size: 12px;
+    }
+    th, td {
+      border: 1px solid #cbd5e1;
+      padding: 6px 8px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background-color: #f1f5f9;
+      font-weight: 600;
+      color: #0f172a;
+    }
+    code {
+      background: #f1f5f9;
+      padding: 1px 4px;
+      border-radius: 3px;
+      font-family: Consolas, monospace;
+      font-size: 11.5px;
+    }
+    hr {
+      border: 0;
+      border-top: 1px solid #e2e8f0;
+      margin: 16px 0;
+    }
+    .footer-note {
+      margin-top: 28px;
+      padding-top: 10px;
+      border-top: 1px solid #e2e8f0;
+      font-size: 11px;
+      color: #64748b;
+    }
+  </style>
+</head>
+<body>
+  <div class="header-meta">
+    <div class="brand">DPDP Ready — Compliance Draft</div>
+    <div class="meta-row">
+      <strong>{{ company_name }}</strong> &bull;
+      Type: {{ document_type }} &bull;
+      Language: {{ language }} &bull;
+      Version: v{{ version_number }} &bull;
+      Status: {{ status }} &bull;
+      Exported: {{ exported_at }}
+    </div>
+  </div>
+
+  <div class="disclaimer-box">
+    <strong>Internal Draft Notice:</strong> {{ disclaimer }}
+  </div>
+
+  <main>
+    {{ body_html | safe }}
+  </main>
+
+  <div class="footer-note">
+    {{ disclaimer }} Not legal advice.
+  </div>
+</body>
+</html>

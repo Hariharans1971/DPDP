@@ -1,0 +1,60 @@
+> **Disclaimer:** This document is a draft for internal review. Please obtain final legal review before publication. This draft is generated from your organization's data inventory and scan results for operational compliance support and does not constitute legal advice.
+
+# Data Retention & Erasure Policy — {{ company.name }}
+
+- **Draft Date:** {{ metadata.generated_at }}
+- **Organization:** {{ company.name }} ({{ company.industry }})
+- **Policy Owner:** {{ company.grievance_officer_name }} ({{ company.grievance_officer_email }})
+
+---
+
+## 1. Policy Objective (DPDP Act Section 8(7))
+
+Under **Section 8(7) of the DPDP Act, 2023**, **{{ company.name }}** must erase personal data as soon as it is reasonable to assume that the specified purpose is no longer being served and retention is no longer necessary for legal or business compliance.
+
+## 2. Retention Baseline Settings
+
+- **Default Organization Retention Period:** {{ retention_settings.default_period }}
+- **Standard Erasure / Anonymization Method:** {{ retention_settings.deletion_method }}
+- **Scheduled Retention Review Cadence:** {{ retention_settings.review_cycle }}
+
+## 3. Field-Level Retention Schedule (From Data Inventory)
+
+{% if detected_fields %}
+| Data Source | Field Name | Data Type | Sensitivity | Encryption Status | Assigned Retention |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+{% for f in detected_fields %}
+| {{ f.source_name }} | `{{ f.field_name }}` | {{ f.type_label }} | {{ f.sensitivity }} | {{ "Encrypted" if f.is_encrypted else "Needs Review" }} | {{ f.retention_period }} |
+{% endfor %}
+{% else %}
+No scanned data fields are currently recorded. Apply the default retention period ({{ retention_settings.default_period }}) across all customer tables and file stores.
+{% endif %}
+
+{% if retention_settings.category_schedules %}
+## 4. Category-Specific Retention Rules
+
+| Data Category | Retention Period | Action Upon Expiry |
+| :--- | :--- | :--- |
+{% for item in retention_settings.category_schedules %}
+| {{ item.category }} | {{ item.period }} | {{ item.action }} |
+{% endfor %}
+{% endif %}
+
+## 5. Third-Party Processor Retention Alignment
+
+All third-party processors handling data on behalf of {{ company.name }} must erase or return personal data upon contract termination or expiry of the retention schedule:
+
+{% if third_party_processors %}
+{% for tp in third_party_processors %}
+- **{{ tp.name }}** ({{ tp.purpose }}): Must purge {{ tp.data_shared }} aligned with {{ retention_settings.default_period }} or upon written erasure instruction.
+{% endfor %}
+{% else %}
+- Ensure every newly onboarded processor signs a Data Processing Addendum specifying deletion SLAs.
+{% endif %}
+
+## 6. Secure Deletion & Verification Procedure
+
+1. **Automated Purge Window:** Run scheduled cleanup jobs monthly/quarterly to identify records past their retention expiry date.
+2. **Primary & Backup Purge:** Execute {{ retention_settings.deletion_method }} in primary databases, search indexes, object storage, and analytics warehouses.
+3. **Consent Withdrawal Trigger:** When a Data Principal withdraws consent or requests erasure, trigger erasure within the SLA unless statutory retention (e.g., tax/KYC laws) applies.
+4. **Audit Evidence:** Log deletion job timestamps and counts without storing raw personal data samples.

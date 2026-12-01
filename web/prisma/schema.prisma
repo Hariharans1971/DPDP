@@ -1,0 +1,955 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// ==============================================================================
+// Enums
+// ==============================================================================
+
+enum UserRole {
+  OWNER
+  ADMIN
+  MEMBER
+  SUPER_ADMIN
+  TENANT_OWNER
+  TENANT_ADMIN
+  COMPLIANCE_MANAGER
+  DPO
+  IT_ADMIN
+  AUDITOR
+}
+
+enum TenantStatus {
+  TRIAL
+  ACTIVE
+  SUSPENDED
+  CHURNED
+  ARCHIVED
+}
+
+enum IsolationMode {
+  SHARED
+  DEDICATED_SCHEMA
+  DEDICATED_DB
+}
+
+enum PlanTier {
+  STARTER
+  GROWTH
+  BUSINESS
+  ENTERPRISE
+}
+
+enum SubscriptionStatus {
+  TRIAL
+  ACTIVE
+  PAST_DUE
+  CANCELLED
+  EXPIRED
+  SUSPENDED
+}
+
+enum ConnectorStatus {
+  CONNECTED
+  DEGRADED
+  DISCONNECTED
+  ERROR
+}
+
+enum WorkflowStatus {
+  PENDING
+  IN_PROGRESS
+  APPROVED
+  REJECTED
+  ESCALATED
+  CANCELLED
+}
+
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  WAITING_ON_CLIENT
+  RESOLVED
+  CLOSED
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  DONE
+  BLOCKED
+}
+
+enum TaskPriority {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum DocumentType {
+  PRIVACY_NOTICE
+  CONSENT_TEXT
+  RETENTION_POLICY
+  BREACH_RESPONSE_CHECKLIST
+  DATA_PROCESSING_REGISTER
+  DATA_SUBJECT_REQUEST_WORKFLOW
+}
+
+enum DocumentLanguage {
+  EN
+  TA
+}
+
+enum DocumentStatus {
+  DRAFT
+  REVIEW
+  APPROVED
+}
+
+enum DataSourceType {
+  WEBSITE_FORM
+  DATABASE_SCHEMA
+  CSV_FILE
+  APPLICATION
+  API
+  MANUAL_ENTRY
+
+  @@map("data_source_type")
+}
+
+enum DataSourceStatus {
+  PENDING
+  SCANNING
+  COMPLETED
+  FAILED
+
+  @@map("data_source_status")
+}
+
+enum ScanJobStatus {
+  QUEUED
+  RUNNING
+  COMPLETED
+  FAILED
+
+  @@map("scan_job_status")
+}
+
+enum ConsentType {
+  MARKETING
+  ANALYTICS
+  COOKIES
+  DATA_PROCESSING
+
+  @@map("consent_type")
+}
+
+enum ConsentStatus {
+  GRANTED
+  WITHDRAWN
+  EXPIRED
+
+  @@map("consent_status")
+}
+
+enum ConsentSource {
+  WEB_FORM
+  APP
+  WHATSAPP
+  OFFLINE
+
+  @@map("consent_source")
+}
+
+enum DataSubjectRequestType {
+  ACCESS
+  CORRECTION
+  ERASURE
+  GRIEVANCE
+  PORTABILITY
+
+  @@map("data_subject_request_type")
+}
+
+enum DataSubjectRequestStatus {
+  RECEIVED
+  IN_REVIEW
+  AWAITING_INFO
+  COMPLETED
+  REJECTED
+
+  @@map("data_subject_request_status")
+}
+
+enum BreachSeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+
+  @@map("breach_severity")
+}
+
+enum BreachStatus {
+  OPEN
+  INVESTIGATING
+  CONTAINED
+  RESOLVED
+
+  @@map("breach_status")
+}
+
+// ==============================================================================
+// Core Web SaaS Entities (Owned by Web Application via Prisma)
+// ==============================================================================
+
+model Company {
+  id                   String           @id @default(uuid()) @db.Uuid
+  name                 String
+  industry             String?
+  website              String?
+  country              String           @default("IN")
+  state                String?
+  brand_color          String?          @map("brand_color")
+  ai_enabled           Boolean          @default(true) @map("ai_enabled")
+  dpdp_readiness_score Float            @default(0.0)
+  tenant_status        TenantStatus     @default(ACTIVE) @map("tenant_status")
+  data_residency       String           @default("IN") @map("data_residency")
+  isolation_mode       IsolationMode    @default(SHARED) @map("isolation_mode")
+  plan_tier            PlanTier         @default(STARTER) @map("plan_tier")
+  trial_ends_at        DateTime?        @map("trial_ends_at")
+  sso_enforced         Boolean          @default(false) @map("sso_enforced")
+  custom_domain        String?          @map("custom_domain")
+  allowed_ip_cidrs     Json?            @map("allowed_ip_cidrs")
+  created_by           String?          @db.Uuid @map("created_by")
+  updated_by           String?          @db.Uuid @map("updated_by")
+  created_at           DateTime         @default(now()) @map("created_at")
+  updated_at           DateTime         @updatedAt @map("updated_at")
+
+  // Relationships
+  users                 User[]
+  compliance_tasks      ComplianceTask[]
+  documents             Document[]
+  document_versions     DocumentVersion[]
+  consent_records       ConsentRecord[]
+  data_subject_requests DataSubjectRequest[]
+  breach_incidents      BreachIncident[]
+  audit_logs            ComplianceAuditLog[]
+  notifications         NotificationRecord[]
+  data_sources          DataSource[]
+  scan_jobs             ScanJob[]
+  ai_interaction_logs   AiInteractionLog[]
+  business_units        BusinessUnit[]
+  locations             Location[]
+  role_definitions      RoleDefinition[]
+  user_sessions         UserSession[]
+  api_keys              ApiKey[]
+  webhook_endpoints     WebhookEndpoint[]
+  connectors            Connector[]
+  third_party_processors ThirdPartyProcessor[]
+  risk_register_items   RiskRegisterItem[]
+  control_items         ControlItem[]
+  workflow_definitions  WorkflowDefinition[]
+  workflow_instances    WorkflowInstance[]
+  subscriptions         Subscription[]
+  entitlement_overrides EntitlementOverride[]
+  usage_metrics         UsageMetric[]
+  invoices              Invoice[]
+  support_tickets       SupportTicket[]
+
+  @@index([name])
+  @@index([tenant_status])
+  @@index([plan_tier])
+  @@map("companies")
+}
+
+model User {
+  id                    String           @id @default(uuid()) @db.Uuid
+  name                  String
+  email                 String           @unique
+  password_hash         String?          @map("password_hash")
+  role                  UserRole         @default(MEMBER)
+  company_id            String           @db.Uuid @map("company_id")
+  mfa_enabled           Boolean          @default(false) @map("mfa_enabled")
+  mfa_secret_encrypted  String?          @db.Text @map("mfa_secret_encrypted")
+  failed_login_attempts Int              @default(0) @map("failed_login_attempts")
+  locked_until          DateTime?        @map("locked_until")
+  last_login_at         DateTime?        @map("last_login_at")
+  scim_external_id      String?          @map("scim_external_id")
+  is_active             Boolean          @default(true) @map("is_active")
+  created_at            DateTime         @default(now()) @map("created_at")
+  updated_at            DateTime         @updatedAt @map("updated_at")
+
+  // Relationships
+  company          Company              @relation(fields: [company_id], references: [id], onDelete: Cascade)
+  assigned_tasks   ComplianceTask[]     @relation("TaskAssignee")
+  assigned_dsrs    DataSubjectRequest[] @relation("DsrAssignee")
+  created_breaches BreachIncident[]     @relation("BreachCreator")
+  created_docs     Document[]           @relation("DocumentAuthor")
+  reviewed_docs    Document[]           @relation("DocumentReviewer")
+  doc_versions     DocumentVersion[]    @relation("DocumentVersionAuthor")
+  data_sources     DataSource[]         @relation("DataSourceCreator")
+  sessions         UserSession[]
+  api_keys         ApiKey[]
+
+  @@index([company_id])
+  @@index([email])
+  @@index([role])
+  @@map("users")
+}
+
+model ComplianceTask {
+  id          String       @id @default(uuid()) @db.Uuid
+  company_id  String       @db.Uuid @map("company_id")
+  finding_id  String?      @db.Uuid @map("finding_id")
+  title       String
+  description String?      @db.Text
+  owner_id    String?      @db.Uuid @map("owner_id")
+  status      TaskStatus   @default(TODO)
+  priority    TaskPriority @default(MEDIUM)
+  due_date    DateTime?    @map("due_date")
+  created_at  DateTime     @default(now()) @map("created_at")
+  updated_at  DateTime     @updatedAt @map("updated_at")
+
+  // Relationships
+  company     Company      @relation(fields: [company_id], references: [id], onDelete: Cascade)
+  owner       User?        @relation("TaskAssignee", fields: [owner_id], references: [id], onDelete: SetNull)
+
+  @@index([company_id])
+  @@index([finding_id])
+  @@index([owner_id])
+  @@index([status])
+  @@index([priority])
+  @@map("compliance_tasks")
+}
+
+model Document {
+  id                String            @id @default(uuid()) @db.Uuid
+  company_id        String            @db.Uuid @map("company_id")
+  type              DocumentType
+  language          DocumentLanguage  @default(EN)
+  title             String
+  content           String            @db.Text
+  status            DocumentStatus    @default(DRAFT)
+  current_version   Int               @default(1) @map("current_version")
+  reviewed_by       String?           @db.Uuid @map("reviewed_by")
+  reviewed_at       DateTime?         @map("reviewed_at")
+  generation_inputs Json?             @map("generation_inputs")
+  created_by        String?           @db.Uuid @map("created_by")
+  created_at        DateTime          @default(now()) @map("created_at")
+  updated_at        DateTime          @updatedAt @map("updated_at")
+
+  // Relationships
+  company           Company           @relation(fields: [company_id], references: [id], onDelete: Cascade)
+  author            User?             @relation("DocumentAuthor", fields: [created_by], references: [id], onDelete: SetNull)
+  reviewer          User?             @relation("DocumentReviewer", fields: [reviewed_by], references: [id], onDelete: SetNull)
+  versions          DocumentVersion[]
+
+  @@index([company_id])
+  @@index([type])
+  @@index([language])
+  @@index([status])
+  @@index([created_by])
+  @@map("documents")
+}
+
+model DocumentVersion {
+  id             String           @id @default(uuid()) @db.Uuid
+  document_id    String           @db.Uuid @map("document_id")
+  company_id     String           @db.Uuid @map("company_id")
+  version_number Int              @map("version_number")
+  language       DocumentLanguage @default(EN)
+  title          String
+  content        String           @db.Text
+  status         DocumentStatus   @default(DRAFT)
+  change_summary String?          @map("change_summary")
+  created_by     String?          @db.Uuid @map("created_by")
+  created_at     DateTime         @default(now()) @map("created_at")
+
+  // Relationships
+  document       Document         @relation(fields: [document_id], references: [id], onDelete: Cascade)
+  company        Company          @relation(fields: [company_id], references: [id], onDelete: Cascade)
+  author         User?            @relation("DocumentVersionAuthor", fields: [created_by], references: [id], onDelete: SetNull)
+
+  @@unique([document_id, version_number])
+  @@index([document_id])
+  @@index([company_id])
+  @@map("document_versions")
+}
+
+model DataSource {
+  id          String           @id @default(uuid()) @db.Uuid
+  company_id  String           @db.Uuid @map("company_id")
+  name        String
+  type        DataSourceType
+  status      DataSourceStatus @default(PENDING)
+  file_url    String?          @map("file_url")
+  created_by  String?          @db.Uuid @map("created_by")
+  created_at  DateTime         @default(now()) @map("created_at")
+  updated_at  DateTime         @updatedAt @map("updated_at")
+
+  // Relationships
+  company     Company          @relation(fields: [company_id], references: [id], onDelete: Cascade)
+  creator     User?            @relation("DataSourceCreator", fields: [created_by], references: [id], onDelete: SetNull)
+  scan_jobs   ScanJob[]
+
+  @@index([company_id])
+  @@index([type])
+  @@index([status])
+  @@index([created_by])
+  @@map("data_sources")
+}
+
+model ScanJob {
+  id             String        @id @default(uuid()) @db.Uuid
+  company_id     String        @db.Uuid @map("company_id")
+  data_source_id String        @db.Uuid @map("data_source_id")
+  status         ScanJobStatus @default(QUEUED)
+  started_at     DateTime?     @map("started_at")
+  completed_at   DateTime?     @map("completed_at")
+  error_message  String?       @db.Text @map("error_message")
+  result_summary Json?         @map("result_summary")
+  created_at     DateTime      @default(now()) @map("created_at")
+  updated_at     DateTime      @updatedAt @map("updated_at")
+
+  // Relationships
+  company        Company       @relation(fields: [company_id], references: [id], onDelete: Cascade)
+  data_source    DataSource    @relation(fields: [data_source_id], references: [id], onDelete: Cascade)
+
+  @@index([company_id])
+  @@index([data_source_id])
+  @@index([status])
+  @@map("scan_jobs")
+}
+
+model ConsentRecord {
+  id                      String        @id @default(uuid()) @db.Uuid
+  company_id              String        @db.Uuid @map("company_id")
+  data_subject_name       String        @db.Text
+  data_subject_email      String?       @map("data_subject_email")
+  data_subject_email_hash String?       @map("data_subject_email_hash")
+  data_subject_phone      String?       @map("data_subject_phone")
+  data_subject_phone_hash String?       @map("data_subject_phone_hash")
+  consent_type            ConsentType   @map("consent_type")
+  consent_status          ConsentStatus @default(GRANTED) @map("consent_status")
+  consent_text_version    String        @map("consent_text_version")
+  captured_at             DateTime      @default(now()) @map("captured_at")
+  withdrawn_at            DateTime?     @map("withdrawn_at")
+  expires_at              DateTime?     @map("expires_at")
+  source                  ConsentSource
+  evidence_url            String?       @map("evidence_url")
+  created_at              DateTime      @default(now()) @map("created_at")
+  updated_at              DateTime      @updatedAt @map("updated_at")
+
+  company                 Company       @relation(fields: [company_id], references: [id], onDelete: Cascade)
+
+  @@index([company_id])
+  @@index([company_id, consent_status])
+  @@map("consent_records")
+}
+
+model DataSubjectRequest {
+  id                   String                   @id @default(uuid()) @db.Uuid
+  company_id           String                   @db.Uuid @map("company_id")
+  request_type         DataSubjectRequestType   @map("request_type")
+  requester_name       String                   @db.Text @map("requester_name")
+  requester_email      String                   @map("requester_email")
+  requester_email_hash String?                  @map("requester_email_hash")
+  status               DataSubjectRequestStatus @default(RECEIVED)
+  received_at          DateTime                 @default(now()) @map("received_at")
+  due_date             DateTime                 @map("due_date")
+  completed_at         DateTime?                @map("completed_at")
+  assigned_to          String?                  @db.Uuid @map("assigned_to")
+  notes                String?                  @db.Text
+  resolution_summary   String?                  @db.Text @map("resolution_summary")
+  created_at           DateTime                 @default(now()) @map("created_at")
+  updated_at           DateTime                 @updatedAt @map("updated_at")
+
+  company              Company                  @relation(fields: [company_id], references: [id], onDelete: Cascade)
+  assignee             User?                    @relation("DsrAssignee", fields: [assigned_to], references: [id], onDelete: SetNull)
+
+  @@index([company_id])
+  @@index([company_id, status])
+  @@index([company_id, due_date])
+  @@map("data_subject_requests")
+}
+
+model BreachIncident {
+  id                          String         @id @default(uuid()) @db.Uuid
+  company_id                  String         @db.Uuid @map("company_id")
+  title                       String
+  description                 String         @db.Text
+  detected_at                 DateTime       @default(now()) @map("detected_at")
+  reported_at                 DateTime?      @map("reported_at")
+  affected_data_categories    Json           @map("affected_data_categories")
+  affected_data_subject_count Int            @default(0) @map("affected_data_subject_count")
+  severity                    BreachSeverity
+  status                      BreachStatus   @default(OPEN)
+  actions_taken               String?        @db.Text @map("actions_taken")
+  notifications_sent          Int            @default(0) @map("notifications_sent")
+  created_by                  String?        @db.Uuid @map("created_by")
+  created_at                  DateTime       @default(now()) @map("created_at")
+  updated_at                  DateTime       @updatedAt @map("updated_at")
+
+  company                     Company        @relation(fields: [company_id], references: [id], onDelete: Cascade)
+  creator                     User?          @relation("BreachCreator", fields: [created_by], references: [id], onDelete: SetNull)
+
+  @@index([company_id])
+  @@index([company_id, status])
+  @@map("breach_incidents")
+}
+
+model ComplianceAuditLog {
+  id          String   @id @default(uuid()) @db.Uuid
+  company_id  String   @db.Uuid @map("company_id")
+  entity_type String   @map("entity_type")
+  entity_id   String   @db.Uuid @map("entity_id")
+  action      String
+  from_status String?  @map("from_status")
+  to_status   String?  @map("to_status")
+  actor_id    String?  @db.Uuid @map("actor_id")
+  actor_email String?  @map("actor_email")
+  details     Json?
+  created_at  DateTime @default(now()) @map("created_at")
+
+  company     Company  @relation(fields: [company_id], references: [id], onDelete: Cascade)
+
+  @@index([company_id])
+  @@index([company_id, entity_type, entity_id])
+  @@map("compliance_audit_logs")
+}
+
+model NotificationRecord {
+  id                String    @id @default(uuid()) @db.Uuid
+  company_id        String    @db.Uuid @map("company_id")
+  entity_type       String    @map("entity_type")
+  entity_id         String    @db.Uuid @map("entity_id")
+  notification_type String    @map("notification_type")
+  recipient_role    String    @map("recipient_role")
+  recipient_masked  String?   @map("recipient_masked")
+  channel           String    @default("IN_APP")
+  subject           String
+  message           String    @db.Text
+  status            String    @default("QUEUED")
+  due_at            DateTime? @map("due_at")
+  created_at        DateTime  @default(now()) @map("created_at")
+
+  company           Company   @relation(fields: [company_id], references: [id], onDelete: Cascade)
+
+  @@index([company_id])
+  @@index([company_id, entity_type, entity_id])
+  @@map("notification_records")
+}
+
+model AiInteractionLog {
+  id                 String   @id @default(uuid()) @db.Uuid
+  company_id         String   @db.Uuid @map("company_id")
+  user_id            String?  @db.Uuid @map("user_id")
+  endpoint           String
+  target_id          String?  @db.Uuid @map("target_id")
+  model_name         String   @map("model_name")
+  system_prompt      String   @db.Text @map("system_prompt")
+  user_prompt        String   @db.Text @map("user_prompt")
+  response_text      String   @db.Text @map("response_text")
+  prompt_tokens      Int      @default(0) @map("prompt_tokens")
+  completion_tokens  Int      @default(0) @map("completion_tokens")
+  total_tokens       Int      @default(0) @map("total_tokens")
+  estimated_cost_usd Float    @default(0.0) @map("estimated_cost_usd")
+  latency_ms         Int      @default(0) @map("latency_ms")
+  status             String   @default("SUCCESS")
+  error_message      String?  @db.Text @map("error_message")
+  created_at         DateTime @default(now()) @map("created_at")
+
+  company            Company  @relation(fields: [company_id], references: [id], onDelete: Cascade)
+
+  @@index([company_id])
+  @@index([company_id, created_at])
+  @@map("ai_interaction_logs")
+}
+
+// ==============================================================================
+// Enterprise Multi-Tenant SaaS Models (Organization, RBAC, Integrations,
+// Governance, Workflows, Billing & Trident Operations)
+// ==============================================================================
+
+model BusinessUnit {
+  id          String   @id @default(uuid()) @db.Uuid
+  company_id  String   @db.Uuid @map("company_id")
+  name        String
+  code        String?
+  head_email  String?  @map("head_email")
+  created_at  DateTime @default(now()) @map("created_at")
+  updated_at  DateTime @updatedAt @map("updated_at")
+
+  company Company @relation(fields: [company_id], references: [id], onDelete: Cascade)
+
+  @@unique([company_id, name])
+  @@index([company_id])
+  @@map("business_units")
+}
+
+model Location {
+  id           String   @id @default(uuid()) @db.Uuid
+  company_id   String   @db.Uuid @map("company_id")
+  name         String
+  country      String   @default("IN")
+  state        String?
+  city         String?
+  data_region  String   @default("ap-south-1") @map("data_region")
+  created_at   DateTime @default(now()) @map("created_at")
+  updated_at   DateTime @updatedAt @map("updated_at")
+
+  company Company @relation(fields: [company_id], references: [id], onDelete: Cascade)
+
+  @@index([company_id])
+  @@map("locations")
+}
+
+model RoleDefinition {
+  id          String   @id @default(uuid()) @db.Uuid
+  company_id  String   @db.Uuid @map("company_id")
+  name        String
+  description String?
+  permissions Json
+  is_system   Boolean  @default(false) @map("is_system")
+  created_at  DateTime @default(now()) @map("created_at")
+  updated_at  DateTime @updatedAt @map("updated_at")
+
+  company Company @relation(fields: [company_id], references: [id], onDelete: Cascade)
+
+  @@unique([company_id, name])
+  @@index([company_id])
+  @@map("role_definitions")
+}
+
+model UserSession {
+  id           String   @id @default(uuid()) @db.Uuid
+  company_id   String   @db.Uuid @map("company_id")
+  user_id      String   @db.Uuid @map("user_id")
+  token_jti    String   @unique @map("token_jti")
+  ip_address   String?  @map("ip_address")
+  user_agent   String?  @map("user_agent")
+  revoked_at   DateTime? @map("revoked_at")
+  expires_at   DateTime @map("expires_at")
+  created_at   DateTime @default(now()) @map("created_at")
+
+  company Company @relation(fields: [company_id], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([company_id, user_id])
+  @@map("user_sessions")
+}
+
+model ApiKey {
+  id           String    @id @default(uuid()) @db.Uuid
+  company_id   String    @db.Uuid @map("company_id")
+  user_id      String?   @db.Uuid @map("user_id")
+  name         String
+  key_prefix   String    @map("key_prefix")
+  key_hash     String    @unique @map("key_hash")
+  scopes       Json
+  last_used_at DateTime? @map("last_used_at")
+  expires_at   DateTime? @map("expires_at")
+  revoked_at   DateTime? @map("revoked_at")
+  created_at   DateTime  @default(now()) @map("created_at")
+
+  company Company @relation(fields: [company_id], references: [id], onDelete: Cascade)
+  user    User?   @relation(fields: [user_id], references: [id], onDelete: SetNull)
+
+  @@index([company_id])
+  @@map("api_keys")
+}
+
+model WebhookEndpoint {
+  id               String   @id @default(uuid()) @db.Uuid
+  company_id       String   @db.Uuid @map("company_id")
+  url              String
+  secret_encrypted String   @db.Text @map("secret_encrypted")
+  events           Json
+  is_active        Boolean  @default(true) @map("is_active")
+  last_delivery_at DateTime? @map("last_delivery_at")
+  created_at       DateTime @default(now()) @map("created_at")
+  updated_at       DateTime @updatedAt @map("updated_at")
+
+  company Company @relation(fields: [company_id], references: [id], onDelete: Cascade)
+
+  @@index([company_id])
+  @@map("webhook_endpoints")
+}
+
+model Connector {
+  id               String          @id @default(uuid()) @db.Uuid
+  company_id       String          @db.Uuid @map("company_id")
+  provider         String
+  name             String
+  status           ConnectorStatus @default(CONNECTED)
+  sync_cron        String?         @map("sync_cron")
+  scopes           Json?
+  minimization_cfg Json?           @map("minimization_cfg")
+  last_sync_at     DateTime?       @map("last_sync_at")
+  last_error       String?         @db.Text @map("last_error")
+  created_at       DateTime        @default(now()) @map("created_at")
+  updated_at       DateTime        @updatedAt @map("updated_at")
+
+  company     Company               @relation(fields: [company_id], references: [id], onDelete: Cascade)
+  credentials ConnectorCredential[]
+
+  @@index([company_id])
+  @@map("connectors")
+}
+
+model ConnectorCredential {
+  id                   String   @id @default(uuid()) @db.Uuid
+  connector_id         String   @db.Uuid @map("connector_id")
+  company_id           String   @db.Uuid @map("company_id")
+  auth_type            String   @map("auth_type")
+  payload_encrypted    String   @db.Text @map("payload_encrypted")
+  expires_at           DateTime? @map("expires_at")
+  created_at           DateTime @default(now()) @map("created_at")
+  updated_at           DateTime @updatedAt @map("updated_at")
+
+  connector Connector @relation(fields: [connector_id], references: [id], onDelete: Cascade)
+
+  @@index([company_id])
+  @@index([connector_id])
+  @@map("connector_credentials")
+}
+
+model ThirdPartyProcessor {
+  id                String   @id @default(uuid()) @db.Uuid
+  company_id        String   @db.Uuid @map("company_id")
+  name              String
+  purpose           String
+  data_categories   Json
+  location          String   @default("IN")
+  dpa_signed        Boolean  @default(false) @map("dpa_signed")
+  risk_rating       String   @default("MEDIUM") @map("risk_rating")
+  contact_email     String?  @map("contact_email")
+  review_due_at     DateTime? @map("review_due_at")
+  created_at        DateTime @default(now()) @map("created_at")
+  updated_at        DateTime @updatedAt @map("updated_at")
+
+  company Company @relation(fields: [company_id], references: [id], onDelete: Cascade)
+
+  @@index([company_id])
+  @@map("third_party_processors")
+}
+
+model RiskRegisterItem {
+  id               String   @id @default(uuid()) @db.Uuid
+  company_id       String   @db.Uuid @map("company_id")
+  title            String
+  category         String
+  likelihood       Int      @default(3)
+  impact           Int      @default(3)
+  residual_score   Int      @default(9) @map("residual_score")
+  status           String   @default("OPEN")
+  mitigation_plan  String?  @db.Text @map("mitigation_plan")
+  owner_email      String?  @map("owner_email")
+  created_at       DateTime @default(now()) @map("created_at")
+  updated_at       DateTime @updatedAt @map("updated_at")
+
+  company Company @relation(fields: [company_id], references: [id], onDelete: Cascade)
+
+  @@index([company_id])
+  @@map("risk_register_items")
+}
+
+model ControlItem {
+  id             String   @id @default(uuid()) @db.Uuid
+  company_id     String   @db.Uuid @map("company_id")
+  code           String
+  title          String
+  framework      String   @default("DPDP_2023")
+  status         String   @default("IMPLEMENTED")
+  owner_email    String?  @map("owner_email")
+  created_at     DateTime @default(now()) @map("created_at")
+  updated_at     DateTime @updatedAt @map("updated_at")
+
+  company  Company           @relation(fields: [company_id], references: [id], onDelete: Cascade)
+  evidence ControlEvidence[]
+
+  @@unique([company_id, code])
+  @@index([company_id])
+  @@map("control_items")
+}
+
+model ControlEvidence {
+  id            String   @id @default(uuid()) @db.Uuid
+  company_id    String   @db.Uuid @map("company_id")
+  control_id    String   @db.Uuid @map("control_id")
+  title         String
+  artifact_ref  String?  @map("artifact_ref")
+  verified_by   String?  @db.Uuid @map("verified_by")
+  verified_at   DateTime? @map("verified_at")
+  created_at    DateTime @default(now()) @map("created_at")
+
+  control ControlItem @relation(fields: [control_id], references: [id], onDelete: Cascade)
+
+  @@index([company_id])
+  @@index([control_id])
+  @@map("control_evidence")
+}
+
+model WorkflowDefinition {
+  id          String   @id @default(uuid()) @db.Uuid
+  company_id  String   @db.Uuid @map("company_id")
+  name        String
+  trigger     String
+  steps       Json
+  sla_hours   Int      @default(48) @map("sla_hours")
+  is_active   Boolean  @default(true) @map("is_active")
+  created_at  DateTime @default(now()) @map("created_at")
+  updated_at  DateTime @updatedAt @map("updated_at")
+
+  company   Company            @relation(fields: [company_id], references: [id], onDelete: Cascade)
+  instances WorkflowInstance[]
+
+  @@index([company_id])
+  @@map("workflow_definitions")
+}
+
+model WorkflowInstance {
+  id            String         @id @default(uuid()) @db.Uuid
+  company_id    String         @db.Uuid @map("company_id")
+  definition_id String         @db.Uuid @map("definition_id")
+  entity_type   String         @map("entity_type")
+  entity_id     String         @map("entity_id")
+  current_step  Int            @default(0) @map("current_step")
+  status        WorkflowStatus @default(PENDING)
+  due_at        DateTime?      @map("due_at")
+  step_history  Json?          @map("step_history")
+  created_at    DateTime       @default(now()) @map("created_at")
+  updated_at    DateTime       @updatedAt @map("updated_at")
+
+  company    Company            @relation(fields: [company_id], references: [id], onDelete: Cascade)
+  definition WorkflowDefinition @relation(fields: [definition_id], references: [id], onDelete: Cascade)
+
+  @@index([company_id, status])
+  @@map("workflow_instances")
+}
+
+model Plan {
+  id                  String   @id @default(uuid()) @db.Uuid
+  tier                PlanTier @unique
+  name                String
+  monthly_price_inr   Int      @map("monthly_price_inr")
+  monthly_price_usd   Int      @map("monthly_price_usd")
+  entitlements        Json
+  is_active           Boolean  @default(true) @map("is_active")
+  created_at          DateTime @default(now()) @map("created_at")
+  updated_at          DateTime @updatedAt @map("updated_at")
+
+  subscriptions Subscription[]
+
+  @@map("plans")
+}
+
+model Subscription {
+  id                   String             @id @default(uuid()) @db.Uuid
+  company_id           String             @db.Uuid @map("company_id")
+  plan_id              String             @db.Uuid @map("plan_id")
+  status               SubscriptionStatus @default(TRIAL)
+  provider             String             @default("RAZORPAY")
+  external_sub_id      String?            @map("external_sub_id")
+  current_period_start DateTime           @default(now()) @map("current_period_start")
+  current_period_end   DateTime           @map("current_period_end")
+  cancel_at_period_end Boolean            @default(false) @map("cancel_at_period_end")
+  created_at           DateTime           @default(now()) @map("created_at")
+  updated_at           DateTime           @updatedAt @map("updated_at")
+
+  company Company @relation(fields: [company_id], references: [id], onDelete: Cascade)
+  plan    Plan    @relation(fields: [plan_id], references: [id])
+
+  @@index([company_id])
+  @@map("subscriptions")
+}
+
+model EntitlementOverride {
+  id           String    @id @default(uuid()) @db.Uuid
+  company_id   String    @db.Uuid @map("company_id")
+  feature_key  String    @map("feature_key")
+  limit_value  Int?      @map("limit_value")
+  enabled      Boolean   @default(true)
+  reason       String?
+  granted_by   String?   @db.Uuid @map("granted_by")
+  expires_at   DateTime? @map("expires_at")
+  created_at   DateTime  @default(now()) @map("created_at")
+
+  company Company @relation(fields: [company_id], references: [id], onDelete: Cascade)
+
+  @@unique([company_id, feature_key])
+  @@index([company_id])
+  @@map("entitlement_overrides")
+}
+
+model UsageMetric {
+  id           String   @id @default(uuid()) @db.Uuid
+  company_id   String   @db.Uuid @map("company_id")
+  metric_key   String   @map("metric_key")
+  period_ym    String   @map("period_ym")
+  count        Int      @default(0)
+  updated_at   DateTime @updatedAt @map("updated_at")
+
+  company Company @relation(fields: [company_id], references: [id], onDelete: Cascade)
+
+  @@unique([company_id, metric_key, period_ym])
+  @@index([company_id])
+  @@map("usage_metrics")
+}
+
+model Invoice {
+  id               String   @id @default(uuid()) @db.Uuid
+  company_id       String   @db.Uuid @map("company_id")
+  invoice_number   String   @unique @map("invoice_number")
+  currency         String   @default("INR")
+  subtotal_minor   Int      @map("subtotal_minor")
+  gst_rate_pct     Int      @default(18) @map("gst_rate_pct")
+  gst_minor        Int      @map("gst_minor")
+  total_minor      Int      @map("total_minor")
+  gstin_customer   String?  @map("gstin_customer")
+  status           String   @default("PAID")
+  provider         String   @default("RAZORPAY")
+  external_pay_id  String?  @map("external_pay_id")
+  issued_at        DateTime @default(now()) @map("issued_at")
+
+  company Company @relation(fields: [company_id], references: [id], onDelete: Cascade)
+
+  @@index([company_id])
+  @@map("invoices")
+}
+
+model SupportTicket {
+  id          String       @id @default(uuid()) @db.Uuid
+  company_id  String       @db.Uuid @map("company_id")
+  subject     String
+  description String       @db.Text
+  priority    String       @default("MEDIUM")
+  status      TicketStatus @default(OPEN)
+  assigned_to String?      @map("assigned_to")
+  notes       String?      @db.Text
+  created_at  DateTime     @default(now()) @map("created_at")
+  updated_at  DateTime     @updatedAt @map("updated_at")
+
+  company Company @relation(fields: [company_id], references: [id], onDelete: Cascade)
+
+  @@index([company_id])
+  @@map("support_tickets")
+}
+
+model FeatureFlag {
+  id          String   @id @default(uuid()) @db.Uuid
+  key         String   @unique
+  description String?
+  enabled     Boolean  @default(false)
+  rules       Json?
+  updated_at  DateTime @updatedAt @map("updated_at")
+
+  @@map("feature_flags")
+}

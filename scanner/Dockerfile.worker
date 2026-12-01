@@ -1,0 +1,58 @@
+# syntax=docker/dockerfile:1.7
+
+# Stage 1: Build Python wheels
+FROM python:3.11-slim AS builder
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+WORKDIR /build
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    libpq-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir --upgrade pip && \
+    pip wheel --no-cache-dir --wheel-dir /wheels -r requirements.txt
+
+# Stage 2: Minimal production runtime image for Celery Worker
+FROM python:3.11-slim AS runner
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PYTHONPATH=/app \
+    ENVIRONMENT=production \
+    LOG_FORMAT=json \
+    RUN_DB_MIGRATIONS=false
+
+WORKDIR /app
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libpq5 \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=builder /wheels /wheels
+COPY requirements.txt .
+RUN pip install --no-cache-dir --no-index --find-links=/wheels -r requirements.txt && \
+    rm -rf /wheels
+
+RUN groupadd --system --gid 1001 worker && \
+    useradd --system --uid 1001 --gid worker worker && \
+    mkdir -p /app/data/storage
+
+COPY --chown=worker:worker app ./app
+COPY --chown=worker:worker docker-entrypoint.sh /app/docker-entrypoint.sh
+
+RUN chown -R worker:worker /app/data && \
+    sed -i 's/\r$//' /app/docker-entrypoint.sh && \
+    chmod +x /app/docker-entrypoint.sh
+
+USER worker
+
+HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
+  CMD sh -c 'celery -A app.core.celery_app inspect ping -d "celery@$(hostname)" --timeout=5 | grep -q pong'
+
+ENTRYPOINT ["/app/docker-entrypoint.sh"]
+CMD ["celery", "-A", "app.core.celery_app", "worker", "--loglevel=info", "--concurrency=2"]

@@ -1,0 +1,60 @@
+> **Disclaimer:** This document is a draft for internal review. Please obtain final legal review before publication. This draft is generated from your organization's data inventory and scan results for operational compliance support and does not constitute legal advice.
+
+# Personal Data Breach Response Checklist — {{ company.name }}
+
+- **Draft Date:** {{ metadata.generated_at }}
+- **Organization:** {{ company.name }}
+- **Incident & Privacy Lead:** {{ company.grievance_officer_name }} ({{ company.grievance_officer_email }})
+
+---
+
+## 1. Statutory Context (DPDP Act Section 8(6))
+
+In the event of a personal data breach (unauthorized processing, accidental disclosure, alteration, loss, or compromised confidentiality), **{{ company.name }}** must promptly contain the incident, assess risk, and notify both the **Data Protection Board of India (DPBI)** and each affected **Data Principal** in the prescribed manner.
+
+## 2. Current Risk Profile Snapshot
+
+- **Connected Data Sources:** {{ metadata.total_sources }}
+- **Total Personal Data Fields Mapped:** {{ metadata.total_fields_count }}
+- **Critical Personal Data Fields (e.g., Aadhaar, PAN, Financial, Health):** {{ metadata.critical_fields_count }}
+- **Critical Fields Flagged Unencrypted:** {{ metadata.unencrypted_critical_count }}
+
+---
+
+## 3. Phase 1: Immediate Triage & Containment (0–4 Hours)
+
+- [ ] **Acknowledge & Log Incident:** Assign an Incident Commander and record discovery time (UTC/IST).
+- [ ] **Isolate Affected Systems:** Revoke compromised API keys, rotate database credentials, and isolate impacted servers or storage buckets.
+- [ ] **Preserve Forensic Evidence:** Snapshot logs and system state without copying or exposing raw personal data into unencrypted tickets.
+- [ ] **Identify Compromised Data Sources:** Check impact across:
+{% if data_sources %}
+{% for ds in data_sources %}
+  - `{{ ds.name }}` ({{ ds.type }} — {{ ds.field_count }} mapped field(s))
+{% endfor %}
+{% else %}
+  - All customer databases, APIs, and cloud storage buckets.
+{% endif %}
+
+## 4. Phase 2: Impact & Severity Assessment (4–24 Hours)
+
+- [ ] **Determine Affected Data Categories:** Verify whether critical identifiers ({{ detected_fields | selectattr('sensitivity', 'equalto', 'CRITICAL') | map(attribute='type_label') | unique | join(', ') or 'Aadhaar, PAN, credentials, financial data' }}) were exposed.
+- [ ] **Verify Encryption Status:** Confirm whether exposed records were strongly encrypted at rest with uncompromised keys.
+- [ ] **Check Third-Party Involvement:** Contact impacted external processors immediately:
+{% if third_party_processors %}
+{% for tp in third_party_processors %}
+  - **{{ tp.name }}** ({{ tp.purpose }}) — Data shared: {{ tp.data_shared }}
+{% endfor %}
+{% else %}
+  - Verify all external cloud, email, and analytics vendors for secondary exposure.
+{% endif %}
+
+## 5. Phase 3: Statutory & User Notification (24–72 Hours)
+
+- [ ] **Prepare DPBI Notification:** Draft incident summary including nature of breach, date/time, approximate affected Data Principals, categories of data affected, containment actions, and remedial measures.
+- [ ] **Notify Affected Data Principals:** Send plain-language guidance to affected individuals explaining what occurred, protective steps they should take (e.g., password reset, monitoring), and contact details ({{ company.grievance_officer_email }}).
+- [ ] **Coordinate Legal & Executive Sign-Off:** Obtain final review from legal counsel and executive leadership prior to external filings.
+
+## 6. Phase 4: Remediation & Post-Incident Review (Within 14 Days)
+
+- [ ] **Close Root Vulnerability:** Patch the root cause and remediate open security findings in DPDP Ready.
+- [ ] **Update Controls & Training:** Document lessons learned and re-run data source scans to verify encryption and access safeguards.

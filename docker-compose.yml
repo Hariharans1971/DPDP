@@ -1,0 +1,171 @@
+name: dpdp-ready
+
+services:
+  # ----------------------------------------------------------------------------
+  # PostgreSQL Database (v16)
+  # ----------------------------------------------------------------------------
+  db:
+    image: postgres:16-alpine
+    container_name: dpdp_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-dpdp_ready}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-dpdp_ready}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - dpdp_network
+
+  # ----------------------------------------------------------------------------
+  # Redis Cache & Celery Message Broker
+  # ----------------------------------------------------------------------------
+  redis:
+    image: redis:7-alpine
+    container_name: dpdp_redis
+    restart: unless-stopped
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - dpdp_network
+
+  # ----------------------------------------------------------------------------
+  # FastAPI Scanner Service
+  # ----------------------------------------------------------------------------
+  scanner:
+    build:
+      context: ./scanner
+      dockerfile: Dockerfile
+    container_name: dpdp_scanner
+    restart: unless-stopped
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    environment:
+      - ENVIRONMENT=development
+      - DEBUG=true
+      - LOG_FORMAT=text
+      - RUN_DB_MIGRATIONS=false
+      - SECRET_KEY=${SECRET_KEY:-dev-local}
+      - SCANNER_API_KEY=${SCANNER_API_KEY:-dev-local}
+      - DATA_ENCRYPTION_KEY=${DATA_ENCRYPTION_KEY:-dev-local}
+      - SCAN_ARTIFACT_RETENTION_DAYS=${SCAN_ARTIFACT_RETENTION_DAYS:-30}
+      - AI_LOG_RETENTION_DAYS=${AI_LOG_RETENTION_DAYS:-90}
+      - DELETE_ARTIFACTS_AFTER_SCAN=${DELETE_ARTIFACTS_AFTER_SCAN:-false}
+      - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-dpdp_ready}
+      - SYNC_DATABASE_URL=postgresql+psycopg2://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-dpdp_ready}
+      - REDIS_URL=redis://redis:6379/0
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/1
+      - STORAGE_BACKEND=local
+      - LOCAL_STORAGE_PATH=/app/data/storage
+      - CORS_ORIGINS=["http://localhost:3000","http://127.0.0.1:3000","http://web:3000"]
+    volumes:
+      - ./scanner:/app
+      - scanner_storage:/app/data/storage
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - dpdp_network
+
+  # ----------------------------------------------------------------------------
+  # Celery Background Worker
+  # ----------------------------------------------------------------------------
+  worker:
+    build:
+      context: ./scanner
+      dockerfile: Dockerfile.worker
+    container_name: dpdp_worker
+    restart: unless-stopped
+    command: celery -A app.core.celery_app worker --loglevel=info
+    environment:
+      - ENVIRONMENT=development
+      - LOG_FORMAT=text
+      - RUN_DB_MIGRATIONS=false
+      - SECRET_KEY=${SECRET_KEY:-dev-local}
+      - SCANNER_API_KEY=${SCANNER_API_KEY:-dev-local}
+      - DATA_ENCRYPTION_KEY=${DATA_ENCRYPTION_KEY:-dev-local}
+      - SCAN_ARTIFACT_RETENTION_DAYS=${SCAN_ARTIFACT_RETENTION_DAYS:-30}
+      - AI_LOG_RETENTION_DAYS=${AI_LOG_RETENTION_DAYS:-90}
+      - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-dpdp_ready}
+      - SYNC_DATABASE_URL=postgresql+psycopg2://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-dpdp_ready}
+      - REDIS_URL=redis://redis:6379/0
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/1
+      - STORAGE_BACKEND=local
+      - LOCAL_STORAGE_PATH=/app/data/storage
+    volumes:
+      - ./scanner:/app
+      - scanner_storage:/app/data/storage
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - dpdp_network
+
+  # ----------------------------------------------------------------------------
+  # Next.js 14+ Web Application
+  # ----------------------------------------------------------------------------
+  web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+      target: deps
+    container_name: dpdp_web
+    restart: unless-stopped
+    entrypoint: ["sh", "-c"]
+    command: ["pnpm exec prisma generate && pnpm dev"]
+    environment:
+      - NODE_ENV=development
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-dpdp_ready}?schema=public
+      - REDIS_URL=redis://redis:6379/0
+      - NEXTAUTH_URL=${NEXTAUTH_URL:-http://localhost:3000}
+      - NEXTAUTH_SECRET=${NEXTAUTH_SECRET:-dev-local}
+      - NEXT_PUBLIC_SCANNER_API_URL=http://localhost:8000/api/v1
+      - SCANNER_INTERNAL_API_URL=http://scanner:8000/api/v1
+      - SCANNER_API_KEY=${SCANNER_API_KEY:-dev-local}
+      - DATA_ENCRYPTION_KEY=${DATA_ENCRYPTION_KEY:-dev-local}
+      - SCAN_ARTIFACT_RETENTION_DAYS=${SCAN_ARTIFACT_RETENTION_DAYS:-30}
+      - STORAGE_BACKEND=local
+      - LOCAL_STORAGE_PATH=/app/data/storage
+      - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID:-}
+      - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET:-}
+    volumes:
+      - ./web:/app
+      - /app/node_modules
+      - /app/.next
+      - scanner_storage:/app/data/storage
+    ports:
+      - "3000:3000"
+    depends_on:
+      - scanner
+    networks:
+      - dpdp_network
+
+volumes:
+  postgres_data:
+  redis_data:
+  scanner_storage:
+
+networks:
+  dpdp_network:
+    driver: bridge

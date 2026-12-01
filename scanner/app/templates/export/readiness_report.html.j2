@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>DPDP Readiness Report - {{ report.company_overview.company_name }}</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 10mm 11mm;
+    }
+    body {
+      font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+      color: #0f172a;
+      background: #ffffff;
+      font-size: 9.2px;
+      line-height: 1.35;
+      margin: 0;
+      padding: 0;
+    }
+    .header-bar {
+      border-bottom: 2.5px solid {{ brand_color }};
+      padding-bottom: 6px;
+      margin-bottom: 8px;
+    }
+    .header-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .header-table td {
+      border: none;
+      padding: 0;
+      vertical-align: middle;
+    }
+    .brand-tag {
+      font-size: 8px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: {{ brand_color }};
+    }
+    .report-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #0f172a;
+      margin: 1px 0 2px;
+    }
+    .meta-line {
+      font-size: 8.2px;
+      color: #475569;
+    }
+    .score-pill {
+      text-align: right;
+      border: 1.5px solid {{ brand_color }};
+      border-radius: 6px;
+      padding: 5px 10px;
+      background-color: #f8fafc;
+    }
+    .score-number {
+      font-size: 18px;
+      font-weight: 800;
+      color: {{ brand_color }};
+    }
+    .score-label {
+      font-size: 8px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: #334155;
+    }
+    .section-heading {
+      font-size: 9.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: {{ brand_color }};
+      border-bottom: 1px solid #cbd5e1;
+      padding-bottom: 2px;
+      margin: 7px 0 4px;
+    }
+    .grid-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 4px;
+    }
+    .grid-table td, .grid-table th {
+      border: 1px solid #e2e8f0;
+      padding: 3.5px 5px;
+      text-align: left;
+      vertical-align: top;
+    }
+    .grid-table th {
+      background-color: #f1f5f9;
+      font-weight: 700;
+      color: #1e293b;
+      font-size: 8.2px;
+    }
+    .kpi-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 4px;
+    }
+    .kpi-table td {
+      border: 1px solid #cbd5e1;
+      padding: 4px 6px;
+      width: 25%;
+      background-color: #f8fafc;
+    }
+    .kpi-label {
+      font-size: 7.5px;
+      color: #64748b;
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+    .kpi-val {
+      font-size: 11px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .badge {
+      display: inline-block;
+      padding: 1px 4px;
+      border-radius: 3px;
+      font-size: 7.5px;
+      font-weight: 700;
+    }
+    .badge-crit { background-color: #fee2e2; color: #991b1b; }
+    .badge-high { background-color: #ffedd5; color: #9a3412; }
+    .badge-med { background-color: #fef9c3; color: #854d0e; }
+    .badge-ok { background-color: #dcfce7; color: #166534; }
+    .two-col {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .two-col > tbody > tr > td {
+      width: 50%;
+      vertical-align: top;
+      border: none;
+      padding: 0;
+    }
+    .two-col > tbody > tr > td.left-col {
+      padding-right: 6px;
+    }
+    .two-col > tbody > tr > td.right-col {
+      padding-left: 6px;
+    }
+    .disclaimer {
+      margin-top: 8px;
+      padding: 5px 8px;
+      background-color: #fffbeb;
+      border: 1px solid #f59e0b;
+      border-left: 3px solid #d97706;
+      font-size: 8px;
+      color: #78350f;
+    }
+  </style>
+</head>
+<body>
+  <!-- 1. Company Overview & 2. Overall Score -->
+  <div class="header-bar">
+    <table class="header-table">
+      <tr>
+        <td style="width: 74%;">
+          <div class="brand-tag">DPDP Ready &bull; Executive Compliance Assessment</div>
+          <div class="report-title">{{ report.company_overview.company_name }}</div>
+          <div class="meta-line">
+            Industry: {{ report.company_overview.industry or "Not specified" }} &bull;
+            Jurisdiction: {{ report.company_overview.country }}{% if report.company_overview.state %}, {{ report.company_overview.state }}{% endif %} &bull;
+            Scope: {{ report.company_overview.selected_data_source_name or "All Data Sources" }} &bull;
+            Generated: {{ generated_label }}
+            {% if report.company_overview.date_range_start or report.company_overview.date_range_end %}
+              &bull; Period: {{ report.company_overview.date_range_start or "Start" }} to {{ report.company_overview.date_range_end or "Present" }}
+            {% endif %}
+          </div>
+        </td>
+        <td style="width: 26%;">
+          <div class="score-pill">
+            <div class="score-label">Overall DPDP Score</div>
+            <div class="score-number">{{ report.overall_score.overall_score }} / 100</div>
+            <div class="meta-line">
+              {{ report.overall_score.readiness_label }} ({{ report.overall_score.color_band }})
+            </div>
+          </div>
+        </td>
+      </tr>
+    </table>
+  </div>
+
+  <!-- Executive KPI Strip -->
+  <table class="kpi-table">
+    <tr>
+      <td>
+        <div class="kpi-label">Personal-Data Fields</div>
+        <div class="kpi-val">{{ report.data_inventory_summary.personal_data_fields_count }} ({{ report.data_inventory_summary.critical_fields_count }} Critical)</div>
+      </td>
+      <td>
+        <div class="kpi-label">Critical Risks</div>
+        <div class="kpi-val">{{ report.critical_risks_summary.open_count + report.critical_risks_summary.in_progress_count }} Open / {{ report.critical_risks_summary.total_count }} Total</div>
+      </td>
+      <td>
+        <div class="kpi-label">Task Completion</div>
+        <div class="kpi-val">{{ report.compliance_tasks.completion_rate }}% ({{ report.compliance_tasks.completed_tasks }}/{{ report.compliance_tasks.total_tasks }})</div>
+      </td>
+      <td>
+        <div class="kpi-label">Breach Readiness</div>
+        <div class="kpi-val">{{ report.breach_readiness.readiness_status }} ({{ report.breach_readiness.playbook_status }})</div>
+      </td>
+    </tr>
+  </table>
+
+  <table class="two-col">
+    <tbody>
+      <tr>
+        <td class="left-col">
+          <!-- 3. Score Breakdown -->
+          <div class="section-heading">3. Score Breakdown (8 DPDP Pillars)</div>
+          <table class="grid-table">
+            <thead>
+              <tr>
+                <th>DPDP Control Area</th>
+                <th>Score</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for cat in report.score_breakdown %}
+              <tr>
+                <td>{{ cat.label }}</td>
+                <td>{{ cat.score }}/{{ cat.max_score }} ({{ cat.percentage }}%)</td>
+                <td>{{ cat.status }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+
+          <!-- 4. Personal-Data Inventory Summary -->
+          <div class="section-heading">4. Personal-Data Inventory Summary</div>
+          <table class="grid-table">
+            <thead>
+              <tr>
+                <th>Category</th>
+                <th>Fields</th>
+                <th>Critical</th>
+                <th>Share</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% if report.data_inventory_summary.categories %}
+                {% for cat in report.data_inventory_summary.categories[:5] %}
+                <tr>
+                  <td>{{ cat.label }}</td>
+                  <td>{{ cat.field_count }}</td>
+                  <td>{{ cat.critical_count }}</td>
+                  <td>{{ cat.percentage }}%</td>
+                </tr>
+                {% endfor %}
+              {% else %}
+                <tr>
+                  <td colspan="4">No personal-data fields scanned in the selected scope.</td>
+                </tr>
+              {% endif %}
+            </tbody>
+          </table>
+
+          <!-- 8. Consent & Request Status + 9. Breach Readiness -->
+          <div class="section-heading">8. Consent, Requests &amp; 9. Breach Readiness</div>
+          <table class="grid-table">
+            <tbody>
+              <tr>
+                <th>Consent Records</th>
+                <td>
+                  {{ report.consent_and_requests.consent.total_records }} total &bull;
+                  {{ report.consent_and_requests.consent.granted_count }} granted ({{ report.consent_and_requests.consent.active_rate }}%) &bull;
+                  {{ report.consent_and_requests.consent.withdrawn_count }} withdrawn
+                </td>
+              </tr>
+              <tr>
+                <th>Data Subject Requests</th>
+                <td>
+                  {{ report.consent_and_requests.requests.total_requests }} total &bull;
+                  {{ report.consent_and_requests.requests.open_requests }} open &bull;
+                  {{ report.consent_and_requests.requests.overdue_requests }} overdue &bull;
+                  SLA {{ report.consent_and_requests.requests.sla_compliance_rate }}%
+                </td>
+              </tr>
+              <tr>
+                <th>Breach Posture</th>
+                <td>
+                  Playbook: {{ report.breach_readiness.playbook_status }} &bull;
+                  Incidents: {{ report.breach_readiness.total_incidents }} total ({{ report.breach_readiness.open_incidents }} open, {{ report.breach_readiness.overdue_72h_count }} overdue 72h)
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </td>
+
+        <td class="right-col">
+          <!-- 5. Critical Risks & 6. High-Priority Findings -->
+          <div class="section-heading">5. Critical Risks &amp; 6. High-Priority Findings</div>
+          <table class="grid-table">
+            <thead>
+              <tr>
+                <th>Severity</th>
+                <th>Open</th>
+                <th>Resolved</th>
+                <th>Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for sev in report.findings_by_severity %}
+              <tr>
+                <td>{{ sev.severity.value }}</td>
+                <td>{{ sev.open_count }}</td>
+                <td>{{ sev.resolved_count }}</td>
+                <td>{{ sev.total_count }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+
+          <table class="grid-table">
+            <thead>
+              <tr>
+                <th>Priority Findings</th>
+                <th>Severity / Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% set combined_findings = report.critical_risks[:3] + report.high_priority_findings[:3] %}
+              {% if combined_findings %}
+                {% for item in combined_findings %}
+                <tr>
+                  <td>{{ item.title }}</td>
+                  <td>{{ item.severity.value }} / {{ item.status.value }}</td>
+                </tr>
+                {% endfor %}
+              {% else %}
+                <tr>
+                  <td colspan="2">No critical or high-priority findings recorded in this scope.</td>
+                </tr>
+              {% endif %}
+            </tbody>
+          </table>
+
+          <!-- 7. Compliance Tasks -->
+          <div class="section-heading">7. Compliance Tasks</div>
+          <table class="grid-table">
+            <tbody>
+              <tr>
+                <th>Completion Rate</th>
+                <td>
+                  {{ report.compliance_tasks.completion_rate }}%
+                  ({{ report.compliance_tasks.completed_tasks }} done,
+                  {{ report.compliance_tasks.in_progress_tasks }} in progress,
+                  {{ report.compliance_tasks.todo_tasks }} to-do,
+                  {{ report.compliance_tasks.overdue_tasks }} overdue)
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          <!-- 10. Recommended 30-Day Action Plan -->
+          <div class="section-heading">10. Recommended 30-Day Action Plan</div>
+          <table class="grid-table">
+            <thead>
+              <tr>
+                <th>Window</th>
+                <th>Action Item</th>
+                <th>Owner</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for step in report.recommended_action_plan[:6] %}
+              <tr>
+                <td>{{ step.phase.replace("DAYS_", "Days ").replace("_", "–") }}</td>
+                <td><strong>{{ step.title }}</strong></td>
+                <td>{{ step.owner_role }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- 11. Disclaimer -->
+  <div class="disclaimer">
+    <strong>Notice:</strong> {{ report.disclaimer }}
+  </div>
+</body>
+</html>

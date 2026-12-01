@@ -1,0 +1,81 @@
+> **Disclaimer:** This document is a draft for internal review. Please obtain final legal review before publication. This draft is generated from your organization's data inventory and scan results for operational compliance support and does not constitute legal advice.
+
+# Privacy Notice — {{ company.name }}
+
+- **Effective / Draft Date:** {{ metadata.generated_at }}
+- **Organization (Data Fiduciary):** {{ company.name }}
+- **Industry:** {{ company.industry }}
+- **Jurisdiction:** {{ company.state }}{% if company.state %}, {% endif %}{{ company.country }}
+- **Website:** {{ company.website }}
+- **Grievance / Privacy Contact:** {{ company.grievance_officer_name }} ({{ company.grievance_officer_email }})
+
+---
+
+## 1. Purpose of This Privacy Notice
+
+This Privacy Notice explains, in plain language under **Section 5 of the Digital Personal Data Protection (DPDP) Act, 2023**, what personal data **{{ company.name }}** collects, why we process it, how long we retain it, who we share it with, and how you can exercise your rights as a Data Principal.
+
+## 2. Personal Data We Collect
+
+Based on our current data inventory across **{{ metadata.total_sources }}** connected data source(s) (**{{ metadata.total_fields_count }}** detected personal data field(s)), we collect and process the following categories of personal data:
+
+{% if detected_fields %}
+| Field Name | Data Type | Sensitivity | Purpose of Processing | Retention Period |
+| :--- | :--- | :--- | :--- | :--- |
+{% for f in detected_fields %}
+| `{{ f.field_name }}` | {{ f.type_label }} | {{ f.sensitivity }} | {{ f.purpose }} | {{ f.retention_period }} |
+{% endfor %}
+{% else %}
+- Standard customer identification, contact, and service-delivery details provided directly by you.
+{% endif %}
+
+## 3. Purposes of Processing & Lawful Basis
+
+We process personal data strictly for specific, lawful purposes, including:
+
+{% for p in purposes %}
+- {{ p }}
+{% endfor %}
+
+Where processing relies on your consent under **Section 6 of the DPDP Act, 2023**, we request clear, affirmative permission before collecting or using your personal data.
+
+## 4. Third-Party Data Processors & Sharing
+
+We do not sell your personal data. We share personal data only with vetted service providers (Data Processors) bound by contractual confidentiality and security obligations:
+
+{% if third_party_processors %}
+| Processor / Service | Purpose | Data Categories Shared | Region / Location | DPA Status |
+| :--- | :--- | :--- | :--- | :--- |
+{% for tp in third_party_processors %}
+| {{ tp.name }} | {{ tp.purpose }} | {{ tp.data_shared }} | {{ tp.location }} | {{ "Signed" if tp.dpa_signed else "Pending Review" }} |
+{% endfor %}
+{% else %}
+- No external third-party data processors are currently registered in this inventory.
+{% endif %}
+
+## 5. Data Retention & Deletion
+
+We retain personal data only for as long as necessary to fulfill the stated purpose or satisfy applicable statutory obligations:
+
+- **Default Retention Period:** {{ retention_settings.default_period }}
+- **Deletion / Anonymization Method:** {{ retention_settings.deletion_method }}
+- **Policy Review Cycle:** {{ retention_settings.review_cycle }}
+
+## 6. Your Rights as a Data Principal (Sections 11–14)
+
+Under the DPDP Act, 2023, you have the right to:
+
+1. **Access Information:** Request a summary of personal data being processed and the identities of Data Processors with whom it has been shared.
+2. **Correction and Erasure:** Request correction of inaccurate data or erasure of personal data no longer necessary for the stated purpose.
+3. **Withdraw Consent:** Withdraw your consent at any time with the same ease with which it was given.
+4. **Grievance Redressal & Nomination:** Register a grievance or nominate another individual to exercise your rights in the event of death or incapacity.
+
+## 7. How to Contact Us or Withdraw Consent
+
+To exercise any of the above rights, withdraw consent, or raise a privacy concern, please contact our Grievance Officer:
+
+- **Name / Role:** {{ company.grievance_officer_name }}
+- **Email:** {{ company.grievance_officer_email }}
+- **Website:** {{ company.website }}
+
+If your grievance is not resolved satisfactorily within the statutory timeline, you may approach the **Data Protection Board of India (DPBI)**.

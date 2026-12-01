@@ -1,0 +1,60 @@
+> **Disclaimer:** This document is a draft for internal review. Please obtain final legal review before publication. This draft is generated from your organization's data inventory and scan results for operational compliance support and does not constitute legal advice.
+
+# Data Processing Register (ROPA) — {{ company.name }}
+
+- **Generated Date:** {{ metadata.generated_at }}
+- **Data Fiduciary:** {{ company.name }}
+- **Industry / Jurisdiction:** {{ company.industry }} | {{ company.state }}{% if company.state %}, {% endif %}{{ company.country }}
+- **Compliance Contact:** {{ company.grievance_officer_name }} ({{ company.grievance_officer_email }})
+
+---
+
+## 1. Connected Data Sources Summary
+
+| Data Source Name | Source Type | Scan Status | Personal Data Fields Detected |
+| :--- | :--- | :--- | :--- |
+{% if data_sources %}
+{% for ds in data_sources %}
+| {{ ds.name }} | {{ ds.type }} | {{ ds.status }} | {{ ds.field_count }} |
+{% endfor %}
+{% else %}
+| No sources scanned yet | — | PENDING | 0 |
+{% endif %}
+
+## 2. Itemized Personal Data Inventory
+
+*Note: Per DPDP data-minimization standards, this register records field metadata and types only—never raw personal data values.*
+
+{% if detected_fields %}
+| Source | Field Name | Data Type | Sensitivity | Purpose | Lawful Basis | Retention | Safeguards |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+{% for f in detected_fields %}
+| {{ f.source_name }} | `{{ f.field_name }}` | {{ f.type_label }} | {{ f.sensitivity }} | {{ f.purpose }} | {{ f.lawful_basis }} | {{ f.retention_period }} | {{ "Encrypted" if f.is_encrypted else "Encryption Pending" }} |
+{% endfor %}
+{% else %}
+No personal data fields detected yet. Run a scan in **Data Sources** to populate this register automatically.
+{% endif %}
+
+## 3. Registered Processing Purposes
+
+{% for p in purposes %}
+- {{ p }}
+{% endfor %}
+
+## 4. Third-Party Data Processors (Section 8(2) Accountability)
+
+| Processor Name | Processing Purpose | Shared Data Categories | Hosting / Region | DPA Executed |
+| :--- | :--- | :--- | :--- | :--- |
+{% if third_party_processors %}
+{% for tp in third_party_processors %}
+| {{ tp.name }} | {{ tp.purpose }} | {{ tp.data_shared }} | {{ tp.location }} | {{ "Yes" if tp.dpa_signed else "No — Action Required" }} |
+{% endfor %}
+{% else %}
+| None documented | — | — | — | — |
+{% endif %}
+
+## 5. Retention & Governance Summary
+
+- **Default Retention Period:** {{ retention_settings.default_period }}
+- **Erasure Mechanism:** {{ retention_settings.deletion_method }}
+- **Audit Review Cadence:** {{ retention_settings.review_cycle }}
